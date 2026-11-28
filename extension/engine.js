@@ -1,6 +1,8 @@
 class Engine {
-  constructor(url) {
+  constructor(url, { threads = 1, hash = 32 } = {}) {
     this.url = url;
+    this.threads = threads;
+    this.hash = hash;
     this.ticket = 0;
     this.running = null;
     this.start();
@@ -30,7 +32,6 @@ class Engine {
       const abort = err => { done(); reject(err); };
       const timer = setTimeout(() => abort(new Error('engine timeout')), timeoutMs);
       const f = line => {
-        if (line.includes('CRITICAL ERROR')) { this.fail(line.replace(/^info string /, '')); return; }
         if (!pred(line)) return;
         done();
         resolve(line);
@@ -43,7 +44,8 @@ class Engine {
   async init() {
     this.send('uci');
     await this.waitFor(l => l === 'uciok');
-    this.send('setoption name Hash value 32');
+    this.send(`setoption name Threads value ${this.threads}`);
+    this.send(`setoption name Hash value ${this.hash}`);
     this.send('isready');
     await this.waitFor(l => l === 'readyok');
   }

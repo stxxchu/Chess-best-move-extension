@@ -4,7 +4,7 @@
 
 [English](README.md)
 
-Rozszerzenie do Brave, Chrome i Edge. Znajduje szachownicę na ekranie, rozpoznaje pozycję i podpowiada ruchy na wybranym poziomie, od najlepszych po najgorsze. Stockfish 19 działa lokalnie w przeglądarce, nic nie jest nigdzie wysyłane.
+Rozszerzenie do Brave, Chrome i Edge. Znajduje szachownicę na ekranie, rozpoznaje pozycję i podpowiada ruchy na wybranym poziomie, od najlepszych po najgorsze. Stockfish 14.1 działa lokalnie w przeglądarce na wszystkich rdzeniach procesora poza jednym, nic nie jest nigdzie wysyłane.
 
 ![Demo](docs/demo.gif)
 
@@ -26,7 +26,7 @@ Rozszerzenie do Brave, Chrome i Edge. Znajduje szachownicę na ekranie, rozpozna
 
 ## Instalacja
 
-1. Kliknij **Pobierz** na górze tej strony (albo weź **`chess-hints.zip`** z [najnowszego wydania](../../releases/latest)). Nie „Source code”: to całe repozytorium, a wtyczka jest w jego podfolderze `extension`.
+1. Kliknij **Pobierz** na górze tej strony albo weź **`chess-hints.zip`** z [najnowszego wydania](../../releases/latest). Nie „Source code”: to całe repozytorium, a wtyczka jest w jego podfolderze `extension`.
 2. Rozpakuj. W rozpakowanym folderze `manifest.json` jest od razu w środku.
 3. Otwórz `brave://extensions` (albo `chrome://extensions`) i włącz **Tryb dewelopera**.
 4. Kliknij **Załaduj rozpakowane** i wskaż ten folder.
@@ -85,6 +85,18 @@ Włączasz go przełącznikiem **♚ Mate** albo klawiszem `M`; kliknięcie pozi
 - **Jest forsowny mat:** napis „Mate in N” nad planszą, strzałka Twojego następnego ruchu i cała droga do mata w panelu (Twój ruch, odpowiedź, Twój ruch… aż do mata). W trybie Auto prowadzi przez partię i odlicza.
 - **Mata jeszcze nie ma:** do trzech grywalnych ruchów, które najmocniej atakują króla (szachy, odbieranie mu pól, podciąganie figur). Ruchy oddające materiał albo partię nie są pokazywane.
 - **Przeciwnik ma forsownego mata:** ostrzeżenie i najlepsza obrona.
+
+## Silnik
+
+Stockfish 14.1 skompilowany do WebAssembly, liczy na wszystkich rdzeniach procesora poza jednym. Używa klasycznej oceny pozycji Stockfisha, więc cały silnik ma mniej niż 1 MB. Poziom Best liczy cztery linie, żeby najlepszy ruch dostał jak najwięcej czasu; pozostałe poziomy liczą dwunastu kandydatów, żeby je ocenić, a Worst sprawdza wszystkie legalne ruchy.
+
+Pomiar na 16 pozycjach ze środka gry, 2 sekundy na ruch, sędzią jest długie liczenie Stockfisha 19 (komputer 16-rdzeniowy):
+
+| Silnik | Średnia strata na ruch |
+|---|---|
+| Stockfish 19 lite, 1 wątek, 12 linii (do wersji 2.1.0) | 17,5 centypiona |
+| Stockfish 14.1, 15 wątków, 12 linii | 7,8 centypiona |
+| Stockfish 14.1, 15 wątków, 4 linie (poziom Best) | 5,1 centypiona |
 
 ## Szybkość
 

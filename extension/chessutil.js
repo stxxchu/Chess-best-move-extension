@@ -451,7 +451,7 @@
     if (mates.length) return { kind: 'mate', mateIn: mates[0].score.mate, picks: mates.slice(0, n) };
     const best = [...graded].sort((a, b) => a.loss - b.loss)[0];
     if (best && best.score.mate < 0) return { kind: 'defend', mateIn: -best.score.mate, picks: pickForLevel(graded, 'best', n) };
-    const attacks = graded.filter(l => l.loss <= PLAYABLE)
+    const attacks = graded.filter(l => l.loss <= 0.05)
       .map(l => ({ ...l, attack: attackScore(board, l.move) }))
       .sort((a, b) => b.attack - a.attack || a.loss - b.loss);
     return { kind: 'attack', picks: attacks.slice(0, n) };

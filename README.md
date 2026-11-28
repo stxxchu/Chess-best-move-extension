@@ -4,7 +4,7 @@
 
 [Polski](README.pl.md)
 
-A browser extension for Brave, Chrome and Edge. It finds the chessboard on your screen, reads the position and suggests moves at the level you choose, from the best to the worst. Stockfish 19 runs locally in the browser; nothing is sent anywhere.
+A browser extension for Brave, Chrome and Edge. It finds the chessboard on your screen, reads the position and suggests moves at the level you choose, from the best to the worst. Stockfish 14.1 runs locally in the browser on all but one of your CPU cores; nothing is sent anywhere.
 
 ![Demo](docs/demo.gif)
 
@@ -26,7 +26,7 @@ A browser extension for Brave, Chrome and Edge. It finds the chessboard on your 
 
 ## Install
 
-1. Click **Download** at the top of this page (or get **`chess-hints.zip`** from the [latest release](../../releases/latest)). Not “Source code”: that is the whole repository and the extension sits in its `extension` subfolder.
+1. Click **Download** at the top of this page, or get **`chess-hints.zip`** from the [latest release](../../releases/latest). Not “Source code”: that is the whole repository and the extension sits in its `extension` subfolder.
 2. Unzip it. The folder you get has `manifest.json` directly inside.
 3. Open `brave://extensions` (or `chrome://extensions`) and turn on **Developer mode**.
 4. Click **Load unpacked** and pick that folder.
@@ -86,6 +86,18 @@ Turn it on with the **♚ Mate** switch or the `M` key; clicking a level turns i
 - **No forced mate yet:** up to three playable moves that put the most pressure on the enemy king (checks, taking away its squares, bringing pieces closer). Moves that lose material or the game are never shown.
 - **The opponent has a forced mate:** a warning and the best defence.
 
+## Engine
+
+Stockfish 14.1, compiled to WebAssembly and running on all but one CPU core. It uses Stockfish's classical evaluation, so the whole engine is under 1 MB. The Best level searches four lines so the top move gets most of the time; the other levels search twelve candidates to grade them, and Worst checks every legal move.
+
+Measured on 16 middlegame positions at 2 seconds per move, against a long Stockfish 19 search as the judge (16-core PC):
+
+| Engine | Average loss per move |
+|---|---|
+| Stockfish 19 lite, 1 thread, 12 lines (up to 2.1.0) | 17.5 centipawns |
+| Stockfish 14.1, 15 threads, 12 lines | 7.8 centipawns |
+| Stockfish 14.1, 15 threads, 4 lines (Best level) | 5.1 centipawns |
+
 ## Speed
 
 Measured from the opponent's move to the first arrows (`npm run bench`):
@@ -103,9 +115,9 @@ Turn off piece animation in the site's settings for the fastest results. Chrome 
 |---|---|
 | `extension/vision.js` | Finds the 49 points where four squares meet and fits an 8×8 grid to them, then compares every square with the piece templates learned during calibration. |
 | `extension/background.js` | Takes the screenshot, runs the recognition, stores calibrations per site. |
-| `extension/engine.js`, `offscreen.js` | Stockfish 19 lite (WASM) in a Web Worker, MultiPV with live updates. |
+| `extension/engine.js`, `offscreen.js` | Stockfish 14.1 (WASM) in a Web Worker on several threads, MultiPV with live updates. |
 | `extension/chessutil.js` | FEN, check detection, castling, en passant, move notation, move grading and marks. |
-| `extension/content.js`, `i18n.js` | Panel, arrows, evaluation bar, Auto mode, translations. |
+| `extension/content.js`, `text.js`, `openings.js` | Panel, arrows, evaluation bar, Auto mode, texts and opening lines. |
 
 ## Something wrong?
 

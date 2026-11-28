@@ -5,8 +5,7 @@
   const { t } = globalThis.ChessHintsText;
   const OPENINGS = globalThis.ChessHintsOpenings || [];
 
-  const CANDIDATES = 12;
-  const ALL_MOVES = 256;
+  const MULTIPV = { top: 4, wide: 12, all: 256 };
   const SCAN_ERRORS = ['no-board', 'partial', 'needs-calibration', 'not-start', 'mismatch'];
   const settings = {
     side: 'bottom', orient: 'auto', movetime: 2000, arrows: true, evalBar: true, auto: false, pos: null,
@@ -219,6 +218,7 @@
           <div class="colors js-colors"></div>
           <div class="note" data-i18n="note_calibration"></div>
           <div class="note" data-i18n="note_keys"></div>
+          <div class="note js-engine"></div>
         </div>
       </details>
     </div>
@@ -233,7 +233,7 @@
     status: $('.js-status'), notice: $('.js-notice'), sequence: $('.js-sequence'), mate: $('.js-mate'), moves: $('.js-moves'), miniWrap: $('.js-mini-wrap'), mini: $('.js-mini'), picker: $('.js-picker'),
     fen: $('.js-fen'), auto: $('.js-auto'), side: $('.js-side'), orient: $('.js-orient'), movetime: $('.js-movetime'),
     mt: $('.js-mt'), arrows: $('.js-arrows'), evalBar: $('.js-evalbar'), theme: $('.js-theme'),
-    colors: $('.js-colors'), select: $('.js-select'), levels: $('.js-levels'), lvlHint: $('.js-lvl-hint'), opening: $('.js-opening'), openingHint: $('.js-opening-hint'), onboard: $('.js-onboard'),
+    colors: $('.js-colors'), select: $('.js-select'), levels: $('.js-levels'), lvlHint: $('.js-lvl-hint'), opening: $('.js-opening'), openingHint: $('.js-opening-hint'), onboard: $('.js-onboard'), engine: $('.js-engine'),
   };
 
   for (const lv of CU.LEVELS) {
@@ -267,7 +267,7 @@
   const overlaps = (a, b) => a && b && a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const sideName = s => t(s === 'w' ? 'white' : 'black');
   const currentLevel = () => CU.LEVELS.find(l => l.id === settings.level) || CU.LEVELS[2];
-  const wantsAll = () => !settings.mate && !!currentLevel().all;
+  const searchKind = () => (settings.mate ? 'wide' : currentLevel().all ? 'all' : currentLevel().id === 'best' ? 'top' : 'wide');
   const darkScheme = matchMedia('(prefers-color-scheme: dark)');
 
   chrome.storage.local.get('settings').then(({ settings: s }) => {
@@ -345,7 +345,7 @@
     syncControls();
     const job = view.job;
     if (!job) return;
-    if (wantsAll() !== job.all) rerun();
+    if (searchKind() !== job.kind) rerun();
     else showLevel();
   }
 
@@ -653,14 +653,14 @@
   }
 
   async function analyze(fen, board, stm) {
-    const job = { seq: ++seq, fen, board, stm, all: wantsAll(), final: false };
+    const job = { seq: ++seq, fen, board, stm, kind: searchKind(), final: false };
     Object.assign(view, { job, analysis: null, lines: null, done: null, mate: null });
     clearArrows();
     clearMoves();
     say('', () => t('thinking', sideName(stm)));
     let res;
     try {
-      res = await send({ type: 'analyze', fen, seq: job.seq, movetime: settings.movetime, multipv: job.all ? ALL_MOVES : CANDIDATES });
+      res = await send({ type: 'analyze', fen, seq: job.seq, movetime: settings.movetime, multipv: MULTIPV[job.kind] });
     } catch (e) {
       if (view.job === job) game.fen = null;
       handleError(e);
@@ -677,6 +677,7 @@
       finish('ok', () => t(res.gameOver));
       return;
     }
+    if (res.engine) { view.engine = res.engine; renderEngine(); }
     present(job, res.lines, res.depth);
   }
 
@@ -715,7 +716,7 @@
   function showLevel() {
     const a = view.analysis;
     if (!a) return;
-    if (wantsAll() !== a.job.all) { rerun(); return; }
+    if (searchKind() !== a.job.kind) { rerun(); return; }
     if (settings.mate) { showMate(a); return; }
     const level = currentLevel();
     view.mate = null;
@@ -806,6 +807,11 @@
     });
     const rest = picks.filter(l => !entries.some(e => e.move === l.move));
     return { picks: [...bookLines, ...rest].slice(0, 3), inBook: true, book: b };
+  }
+
+  function renderEngine() {
+    const e = view.engine;
+    els.engine.textContent = e ? t('engine_info', e.name, e.threads === 1 ? t('one_thread') : t('threads', e.threads)) : '';
   }
 
   function rerun() {
